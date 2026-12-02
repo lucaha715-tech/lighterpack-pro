@@ -497,7 +497,7 @@ body.layout-phone .phone-item-name .left-list-gear-name {
 body.layout-phone .phone-item-controls {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 8px;
     width: 100%;
     max-width: 100%;
@@ -506,7 +506,7 @@ body.layout-phone .phone-item-controls {
 body.layout-phone .phone-item-controls .left-list-gear-weight {
     width: auto;
     flex: 0 0 auto;
-    text-align: right;
+    text-align: left;
     white-space: nowrap;
     font-size: 13px;
 }
