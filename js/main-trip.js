@@ -117,7 +117,15 @@ window.TripList = (function () {
 
   function renderHeader() {
     const titleLabel = document.getElementById('tripTitleLabel');
-    if (titleLabel) titleLabel.textContent = currentTrip().title || '未命名清單';
+    if (!titleLabel) return;
+    let text = titleLabel.querySelector('.trip-title-text');
+    if (!text) {
+      titleLabel.textContent = '';
+      text = document.createElement('span');
+      text.className = 'trip-title-text';
+      titleLabel.appendChild(text);
+    }
+    text.textContent = currentTrip().title || '未命名清單';
   }
 
   function renderList() {
@@ -142,26 +150,24 @@ window.TripList = (function () {
       const peopleField = main.isGroupGear
         ? '分攤人數: <input type="number" min="2" value="' + main.groupPeopleCount + '" data-main="' + esc(main.id) + '" style="width:38px; margin:0; padding:2px; font-size:11px;" onchange="TripList.setGroupPeople(this.dataset.main, this.value)">人'
         : '';
-      const groupBadge = main.isGroupGear
-        ? '<span class="group-badge">👤 人均: ' + WeightChart.format(shared, 1) + 'g (' + main.groupPeopleCount + '人分攤)</span>'
-        : '';
-
       mainDiv.innerHTML =
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(0,0,0,0.08); padding-bottom:8px;">' +
-          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+        '<div class="main-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(0,0,0,0.08); padding-bottom:8px;">' +
+          '<div class="main-head-name" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
             '<span class="color-indicator" style="background-color: ' + assigned + ';"></span>' +
             '<h3 class="main-title" data-main="' + esc(main.id) + '">📁 <span class="main-title-text">' + esc(main.name) + '</span></h3>' +
-            '<span class="weight-badge">' + WeightChart.format(raw, 1) + 'g</span>' +
-            groupBadge +
+            '<span class="weight-badge" data-weight-main="' + esc(main.id) + '">' + WeightChart.format(raw, 1) + 'g</span>' +
+            (main.isGroupGear
+              ? '<span class="group-badge" data-group-main="' + esc(main.id) + '">👤 人均: ' + WeightChart.format(shared, 1) + 'g (' + main.groupPeopleCount + '人分攤)</span>'
+              : '') +
             '<button type="button" class="btn-sm btn-secondary" data-main="' + esc(main.id) + '" onclick="TripList.renameMain(this.dataset.main)">✏️</button>' +
             '<button type="button" class="btn-sm btn-danger" data-main="' + esc(main.id) + '" onclick="TripList.deleteMain(this.dataset.main)">🗑️</button>' +
           '</div>' +
-          '<div class="flex-box" style="background:rgba(255,255,255,0.4); padding:4px 8px; border-radius:6px; font-size:12px;">' +
+          '<div class="flex-box main-share" style="background:rgba(255,255,255,0.4); padding:4px 8px; border-radius:6px; font-size:12px;">' +
             '<label style="cursor:pointer; font-weight:bold;"><input type="checkbox" data-main="' + esc(main.id) + '" ' + (main.isGroupGear ? 'checked' : '') + ' onchange="TripList.toggleGroup(this.dataset.main, this.checked)"> 👥 團體裝備均分</label>' +
             peopleField +
           '</div>' +
         '</div>' +
-        '<div class="flex-box" style="margin-top:10px;">' +
+        '<div class="flex-box main-add-sub" style="margin-top:10px;">' +
           '<input type="text" id="newSubCatName_' + esc(main.id) + '" placeholder="新增子項名稱" style="margin:0; padding:4px; font-size:12px;">' +
           '<button type="button" class="btn-sm" data-main="' + esc(main.id) + '" onclick="TripList.addSub(this.dataset.main)">新增小項</button>' +
         '</div>';
@@ -174,8 +180,8 @@ window.TripList = (function () {
           '<div class="sub-head">' +
             '<div class="sub-head-main" style="display:flex; align-items:center; gap:6px;">' +
               '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
-              '<h4 style="margin:0;">📂 ' + esc(sub.name) + '</h4>' +
-              '<span class="weight-badge" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
+              '<h4 class="sub-title" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '">📂 <span class="sub-title-text">' + esc(sub.name) + '</span></h4>' +
+              '<span class="weight-badge" data-weight-sub="' + esc(sub.id) + '" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
             '</div>' +
             '<div class="sub-head-actions">' +
               '<button type="button" class="btn-sm btn-secondary" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.renameSub(this.dataset.main, this.dataset.sub)">✏️</button>' +
@@ -198,10 +204,10 @@ window.TripList = (function () {
               : '<span>數量:</span>' +
                 '<input type="number" value="' + item.count + '" min="1" style="width:45px; margin:0; padding:2px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateCount(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">';
             row.innerHTML =
-              '<div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">' +
+              '<div class="gear-item-main">' +
                 '<div class="left-list-gear-meta">' +
-                  '<span class="left-list-gear-name">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>' +
-                  '<span class="left-list-gear-weight">' + WeightChart.format(gear.weight, 2) + ' g</span>' +
+                  '<span class="left-list-gear-name" data-repo-label="' + esc(gear.id) + '">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>' +
+                  '<span class="left-list-gear-weight" data-unit-weight="' + esc(gear.id) + '">' + WeightChart.format(gear.weight, 2) + ' g</span>' +
                 '</div>' +
                 '<input type="text" class="note-input" value="' + esc(item.note || '') + '" placeholder="✍️ 獨立備註" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateNote(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">' +
               '</div>' +
@@ -316,19 +322,66 @@ window.TripList = (function () {
     const gate = PackingRules.canDeleteTrip(PackingState.data);
     if (!gate.ok) return alert(gate.message);
     const title = currentTrip().title;
-    if (!confirm('確定要刪除「' + title + '」嗎？')) return;
-    PackingState.update(function (data) { delete data.trips[data.currentTripId]; });
+    if (!confirm('確定要刪除「' + title + '」嗎？沒有被其他行程使用的範本裝備會一併從倉庫移除。')) return;
+    PackingState.update(function (data) {
+      delete data.trips[data.currentTripId];
+      PackingActions.dropUnusedStarterGear(data);
+    });
     renderAll();
   }
 
+  function beginInlineEdit(host, textEl, current, label, onSave) {
+    if (!host || !textEl || host.querySelector('input')) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'main-rename-input';
+    input.value = current;
+    input.setAttribute('aria-label', label);
+    textEl.replaceWith(input);
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'btn-sm';
+    ok.textContent = '確定';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn-sm btn-secondary';
+    cancel.textContent = '取消';
+    host.appendChild(ok);
+    host.appendChild(cancel);
+    input.focus();
+    input.select();
+    let done = false;
+    function finish(saveIt) {
+      if (done) return;
+      if (!saveIt) {
+        done = true;
+        renderAll();
+        return;
+      }
+      const nameCheck = PackingRules.requireText(input.value, label);
+      if (!nameCheck.ok) {
+        alert(nameCheck.message);
+        input.focus();
+        return;
+      }
+      done = true;
+      onSave(nameCheck.value);
+      renderAll();
+    }
+    ok.addEventListener('click', function () { finish(true); });
+    cancel.addEventListener('click', function () { finish(false); });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') finish(true);
+      if (event.key === 'Escape') finish(false);
+    });
+  }
+
   function renameTripTitle() {
-    const current = currentTrip().title;
-    const entered = prompt('請輸入新的清單主題名稱：', current);
-    if (entered === null) return;
-    const nameCheck = PackingRules.requireText(entered, '行程清單名稱');
-    if (!nameCheck.ok) return alert('請輸入行程清單名稱！');
-    PackingState.update(function (data) { data.trips[data.currentTripId].title = nameCheck.value; });
-    renderAll();
+    const host = document.getElementById('tripTitleLabel');
+    const text = host && host.querySelector('.trip-title-text');
+    beginInlineEdit(host, text, currentTrip().title, '行程清單名稱', function (value) {
+      PackingState.update(function (data) { data.trips[data.currentTripId].title = value; });
+    });
   }
 
   function addMain() {
@@ -353,51 +406,11 @@ window.TripList = (function () {
     if (!main) return;
     const title = document.querySelector('.main-title[data-main="' + CSS.escape(mainId) + '"]');
     const text = title && title.querySelector('.main-title-text');
-    if (!text || title.querySelector('input')) return;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'main-rename-input';
-    input.value = main.name;
-    input.setAttribute('aria-label', '大項名稱');
-    text.replaceWith(input);
-    const ok = document.createElement('button');
-    ok.type = 'button';
-    ok.className = 'btn-sm';
-    ok.textContent = '確定';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'btn-sm btn-secondary';
-    cancel.textContent = '取消';
-    title.appendChild(ok);
-    title.appendChild(cancel);
-    input.focus();
-    input.select();
-    let done = false;
-    function finish(saveIt) {
-      if (done) return;
-      if (!saveIt) {
-        done = true;
-        renderAll();
-        return;
-      }
-      const nameCheck = PackingRules.requireText(input.value, '大項名稱');
-      if (!nameCheck.ok) {
-        alert(nameCheck.message);
-        input.focus();
-        return;
-      }
-      done = true;
+    beginInlineEdit(title, text, main.name, '大項名稱', function (value) {
       PackingState.update(function (data) {
         const target = findMain(data, mainId);
-        if (target) target.name = nameCheck.value;
+        if (target) target.name = value;
       });
-      renderAll();
-    }
-    ok.addEventListener('click', function () { finish(true); });
-    cancel.addEventListener('click', function () { finish(false); });
-    input.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') finish(true);
-      if (event.key === 'Escape') finish(false);
     });
   }
 
@@ -424,15 +437,66 @@ window.TripList = (function () {
   function renameSub(mainId, subId) {
     const sub = findSub(PackingState.data, mainId, subId);
     if (!sub) return;
-    const entered = prompt('請輸入新小項名稱：', sub.name);
-    if (entered === null) return;
-    const nameCheck = PackingRules.requireText(entered, '小項名稱');
-    if (!nameCheck.ok) return alert(nameCheck.message);
-    PackingState.update(function (data) {
-      const target = findSub(data, mainId, subId);
-      if (target) target.name = nameCheck.value;
+    const title = document.querySelector('.sub-title[data-sub="' + CSS.escape(subId) + '"]');
+    const text = title && title.querySelector('.sub-title-text');
+    beginInlineEdit(title, text, sub.name, '小項名稱', function (value) {
+      PackingState.update(function (data) {
+        const target = findSub(data, mainId, subId);
+        if (target) target.name = value;
+      });
     });
-    renderAll();
+  }
+
+  /** 名稱或重量改了之後，只更新畫面上這件裝備和重量數字，不重畫選取區。 */
+  function syncGear(gearId) {
+    const gear = GearWarehouse.find(gearId);
+    if (!gear) return;
+    const id = CSS.escape(gearId);
+    const label = GearWarehouse.icon(gear.name) + ' ' + gear.name;
+    document.querySelectorAll('[data-repo-label="' + id + '"]').forEach(function (el) {
+      const nameNode = el.querySelector('b');
+      if (nameNode) nameNode.textContent = label;
+      else el.textContent = label;
+    });
+    document.querySelectorAll('[data-unit-weight="' + id + '"]').forEach(function (el) {
+      el.textContent = WeightChart.format(gear.weight, 2) + ' g';
+    });
+    document.querySelectorAll('[data-line-weight="' + id + '"]').forEach(function (el) {
+      const count = Number(el.getAttribute('data-count')) || 1;
+      el.textContent = WeightChart.format(gear.weight * count, 1) + 'g';
+    });
+    document.querySelectorAll('.phone-gear-row[data-gear-id="' + id + '"]').forEach(function (row) {
+      const nameEl = row.querySelector('.phone-gear-name');
+      const weightEl = row.querySelector('.phone-gear-weight');
+      if (nameEl) {
+        const mark = nameEl.querySelector('.phone-on-list');
+        const kept = mark ? mark.cloneNode(true) : null;
+        nameEl.textContent = label;
+        if (kept) nameEl.appendChild(kept);
+      }
+      if (weightEl) weightEl.textContent = WeightChart.format(gear.weight, 1) + 'g';
+    });
+    document.querySelectorAll('.pool-gear-icon[data-gear-id="' + id + '"]').forEach(function (el) {
+      el.textContent = GearWarehouse.icon(gear.name);
+    });
+    document.querySelectorAll('[data-weight-main]').forEach(function (el) {
+      const main = findMain(PackingState.data, el.getAttribute('data-weight-main'));
+      if (main) el.textContent = WeightChart.format(WeightChart.rawMain(main), 1) + 'g';
+    });
+    document.querySelectorAll('[data-weight-sub]').forEach(function (el) {
+      let found = null;
+      currentList().forEach(function (main) {
+        main.subCategories.forEach(function (sub) {
+          if (sub.id === el.getAttribute('data-weight-sub')) found = { main: main, sub: sub };
+        });
+      });
+      if (found) el.textContent = WeightChart.format(WeightChart.rawSub(found.sub), 1) + 'g';
+    });
+    document.querySelectorAll('[data-group-main]').forEach(function (el) {
+      const main = findMain(PackingState.data, el.getAttribute('data-group-main'));
+      if (main) el.textContent = '👤 人均: ' + WeightChart.format(WeightChart.personalMain(main), 1) + 'g (' + main.groupPeopleCount + '人分攤)';
+    });
+    WeightChart.render();
   }
 
   function deleteSub(mainId, subId) {
@@ -554,6 +618,7 @@ window.TripList = (function () {
     stepCount: stepCount,
     updateCount: updateCount,
     removeFromList: removeFromList,
-    addGear: addGear
+    addGear: addGear,
+    syncGear: syncGear
   };
 })();

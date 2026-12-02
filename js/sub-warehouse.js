@@ -12,31 +12,76 @@ window.GearWarehouse = (function () {
     return list().find(function (gear) { return gear.id === id; });
   }
 
+  /**
+   * 依名稱關鍵字挑圖示。越具體的詞要排越前面，
+   * 避免「水」「包」「衣」這類短字先配到錯的圖。
+   */
+  var iconRules = [
+    ['🛂', ['護照']],
+    ['🎫', ['機票', '車票', '門票']],
+    ['🪪', ['身分證', '健保卡', '簽證', '證照', '保險']],
+    ['💳', ['信用卡', '現金', '外幣', '錢']],
+    ['📱', ['手機', '電話']],
+    ['📷', ['相機', '攝影機']],
+    ['🎧', ['耳機']],
+    ['🔌', ['轉換插頭', '插頭', '轉接頭']],
+    ['🔋', ['行動電源', '充電', '電池', '電源', '傳輸線']],
+    ['⌚', ['手錶', '錶', 'GPS', '衛星定位']],
+    ['📻', ['對講機']],
+    ['🧭', ['指南針', '地圖']],
+    ['⛑️', ['頭盔']],
+    ['🥽', ['雪鏡', '太陽眼鏡', '墨鏡', '蛙鏡', '面鏡']],
+    ['👓', ['眼鏡']],
+    ['🤿', ['潛水', '呼吸管', '蛙鞋', '防寒衣']],
+    ['⛷️', ['滑雪', '雪板', '雪杖', '雪衣', '雪褲']],
+    ['♨️', ['暖暖包', '懷爐']],
+    ['☔', ['雨衣', '雨褲']],
+    ['☂️', ['雨傘', '折疊傘', '傘']],
+    ['🧴', ['防曬', '乳液', '洗面乳']],
+    ['🩹', ['急救', '藥', '繃帶', 'OK繃']],
+    ['😷', ['口罩']],
+    ['🪥', ['牙刷', '牙膏', '肥皂', '毛巾', '浴巾']],
+    ['🧻', ['衛生紙', '濕紙巾']],
+    ['👙', ['泳衣', '泳褲']],
+    ['👜', ['睡袋套']],
+    ['🛌', ['睡袋', '睡墊', '充氣墊', '枕頭']],
+    ['🧥', ['羽絨', '外套', '風衣']],
+    ['🩲', ['內衣', '內褲']],
+    ['👕', ['排汗', '底層', '羊毛', '衣']],
+    ['🩳', ['短褲', '緊身褲', '雪褲', '褲']],
+    ['🧦', ['襪']],
+    ['🩴', ['拖鞋', '涼鞋']],
+    ['🥾', ['登山鞋', '雪靴', '靴']],
+    ['👟', ['越野鞋', '跑鞋', '鞋']],
+    ['🧤', ['手套']],
+    ['🧢', ['毛帽', '遮陽帽', '頭套巾', '頭套', '頭巾', '帽']],
+    ['🧣', ['圍巾', '脖圍']],
+    ['🎒', ['背包', '登山包', '腰包']],
+    ['👜', ['睡袋套', '防水袋', '收納袋', '袋']],
+    ['🦺', ['背心']],
+    ['⛺', ['帳篷', '天幕', '客廳', '地布', '帳']],
+    ['🔦', ['頭燈', '營燈', '燈']],
+    ['🦯', ['登山杖', '杖']],
+    ['🔥', ['攻頂爐', '爐']],
+    ['💧', ['濾水', '淨水', '軟水袋', '水袋', '水壺', '水瓶', '水杯', '飲水']],
+    ['🥣', ['鍋', '鈦碗', '碗', '杯子', '杯', '餐具', '湯匙', '叉子']],
+    ['🛢️', ['瓦斯', '燃料', '酒精爐', '酒精']],
+    ['🥫', ['行動糧', '糧食', '食物', '零食']],
+    ['🪢', ['風繩', '繩']],
+    ['🛠️', ['多功能工具', '工具', '刀子', '刀', '剪刀', '剪']],
+    ['📣', ['哨子']],
+    ['📌', ['營釘', '地釘']]
+  ];
+
   function icon(name) {
     if (!name) return '🦮';
-    if (name.includes('羽絨外套')) return '🧥';
-    if (name.includes('帳') || name.includes('客廳') || name.includes('天幕')) return '⛺';
-    if (name.includes('睡袋') || name.includes('睡墊') || name.includes('充氣墊')) return '🛌';
-    if (name.includes('襪')) return '🧦';
-    if (name.includes('鞋') || name.includes('越野鞋') || name.includes('跑鞋')) return '👟';
-    if (name.includes('雨衣')) return '☔';
-    if (name.includes('衣') || name.includes('風衣') || name.includes('排汗') || name.includes('底層')) return '👕';
-    if (name.includes('褲') || name.includes('短褲') || name.includes('緊身褲')) return '🩳';
-    if (name.includes('帽') || name.includes('頭巾')) return '🧢';
-    if (name.includes('手套')) return '🤚';
-    if (name.includes('包') || name.includes('背包') || name.includes('野跑背心')) return '🏔️';
-    if (name.includes('杖') || name.includes('登山杖')) return '🦯';
-    if (name.includes('燈') || name.includes('頭燈') || name.includes('營燈')) return '🔦';
-    if (name.includes('電') || name.includes('行動電源') || name.includes('線')) return '🔋';
-    if (name.includes('錶') || name.includes('GPS')) return '⌚';
-    if (name.includes('爐') || name.includes('攻頂爐')) return '🔥';
-    if (name.includes('鍋') || name.includes('鈦碗') || name.includes('杯') || name.includes('餐具')) return '🥣';
-    if (name.includes('瓦斯')) return '🛢️';
-    if (name.includes('水') || name.includes('濾水') || name.includes('軟水袋') || name.includes('水壺')) return '💧';
-    if (name.includes('藥') || name.includes('急救')) return '🩹';
-    if (name.includes('刷') || name.includes('膏') || name.includes('肥皂') || name.includes('毛巾')) return '🪥';
-    if (name.includes('刀') || name.includes('剪') || name.includes('工具')) return '🛠️';
-    if (name.includes('證') || name.includes('錢') || name.includes('護照')) return '💳';
+    var text = String(name);
+    for (var i = 0; i < iconRules.length; i++) {
+      var keys = iconRules[i][1];
+      for (var j = 0; j < keys.length; j++) {
+        if (text.indexOf(keys[j]) !== -1) return iconRules[i][0];
+      }
+    }
     return '🦮';
   }
 
@@ -102,32 +147,42 @@ window.GearWarehouse = (function () {
     renderAll();
   }
 
+  function field(selector, id) {
+    return document.querySelector(selector + '[data-gear-id="' + CSS.escape(id) + '"]');
+  }
+
   function rename(id, value) {
+    const gear = find(id);
     const nameCheck = PackingRules.requireText(value, '裝備名稱');
+    const input = field('.compact-input-name', id);
     if (!nameCheck.ok) {
       alert('請輸入裝備名稱');
-      renderAll();
+      if (input && gear) input.value = gear.name;
       return;
     }
     PackingState.update(function (data) {
-      const gear = data.gearRepository.find(function (item) { return item.id === id; });
-      if (gear) gear.name = nameCheck.value;
+      const target = data.gearRepository.find(function (item) { return item.id === id; });
+      if (target) target.name = nameCheck.value;
     });
-    renderAll();
+    if (input && document.activeElement !== input) input.value = nameCheck.value;
+    TripList.syncGear(id);
   }
 
   function setWeight(id, value) {
+    const gear = find(id);
     const weightCheck = PackingRules.normalizeWeight(value);
+    const input = field('.compact-input-weight', id);
     if (!weightCheck.ok) {
       alert(weightCheck.message);
-      renderAll();
+      if (input && gear) input.value = String(gear.weight);
       return;
     }
     PackingState.update(function (data) {
-      const gear = data.gearRepository.find(function (item) { return item.id === id; });
-      if (gear) gear.weight = weightCheck.value;
+      const target = data.gearRepository.find(function (item) { return item.id === id; });
+      if (target) target.weight = weightCheck.value;
     });
-    renderAll();
+    if (input && document.activeElement !== input) input.value = String(weightCheck.value);
+    TripList.syncGear(id);
   }
 
   function setProps(id, props) {

@@ -6,6 +6,8 @@
  */
 window.ChecklistIO = (function () {
   let active = false;
+  let printing = false;
+  let printWasOff = false;
 
   function isOn() {
     return active;
@@ -65,12 +67,12 @@ window.ChecklistIO = (function () {
         '</div><div class="step-sub-section">';
 
       main.subCategories.forEach(function (sub) {
-        const collapsed = !!PackingState.data.collapsedSubs[sub.id];
+        const collapsed = printing ? false : !!PackingState.data.collapsedSubs[sub.id];
         html +=
           '<div class="step-sub-row">' +
-            '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
+            (printing ? '' : '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>') +
             '<span class="step-sub-name">📂 ' + esc(sub.name) + '</span>' +
-            '<span class="weight-badge" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
+            '<span class="weight-badge" data-weight-sub="' + esc(sub.id) + '" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
           '</div>';
 
         if (collapsed) return;
@@ -82,13 +84,13 @@ window.ChecklistIO = (function () {
           const on = !!checks[key];
           html +=
             '<div class="step-gear-row' + (on ? ' checked-bg' : '') + '" data-key="' + esc(key) + '">' +
-              '<div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; margin-right:15px;">' +
+              '<div class="step-gear-main">' +
                 '<input type="checkbox" style="transform: scale(1.2); cursor:pointer; flex-shrink:0;" data-key="' + esc(key) + '" ' + (on ? 'checked' : '') + ' onchange="ChecklistIO.toggleRow(this.dataset.key, this.checked)">' +
-                '<span class="gear-text-node' + (on ? ' checked-text' : '') + '" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><b>' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</b> x ' + item.count + '</span>' +
+                '<span class="gear-text-node' + (on ? ' checked-text' : '') + '" data-repo-label="' + esc(item.repoId) + '"><b>' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</b> x ' + item.count + '</span>' +
               '</div>' +
-              '<div style="display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-shrink:0; text-align:right;">' +
-                '<span style="font-size:12px; color:#6d4c41; font-style:italic; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (item.note ? '✍️ ' + esc(item.note) : '') + '</span>' +
-                '<b style="width:65px; display:inline-block; font-size:13px; color:#3e2723;">' + WeightChart.format(gear.weight * item.count, 1) + 'g</b>' +
+              '<div class="step-gear-side">' +
+                '<span class="step-gear-note">' + (item.note ? '✍️ ' + esc(item.note) : '') + '</span>' +
+                '<b data-line-weight="' + esc(item.repoId) + '" data-count="' + item.count + '">' + WeightChart.format(gear.weight * item.count, 1) + 'g</b>' +
               '</div>' +
             '</div>';
         });
@@ -152,6 +154,27 @@ window.ChecklistIO = (function () {
     reader.readAsText(file);
   }
 
+  function preparePrint() {
+    printing = true;
+    if (!active) {
+      printWasOff = true;
+      setOn(true);
+      return;
+    }
+    renderChecklist();
+  }
+
+  function finishPrint() {
+    const restoreEditor = printWasOff;
+    printing = false;
+    printWasOff = false;
+    if (restoreEditor) setOn(false);
+    else if (active) renderChecklist();
+  }
+
+  window.addEventListener('beforeprint', preparePrint);
+  window.addEventListener('afterprint', finishPrint);
+
   return {
     isOn: isOn,
     setOn: setOn,
@@ -160,6 +183,8 @@ window.ChecklistIO = (function () {
     renderChecklist: renderChecklist,
     toggleRow: toggleRow,
     exportData: exportData,
-    importData: importData
+    importData: importData,
+    preparePrint: preparePrint,
+    finishPrint: finishPrint
   };
 })();

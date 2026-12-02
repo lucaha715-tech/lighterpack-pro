@@ -159,7 +159,8 @@ window.PackingRules = (function () {
           name: String(gear.name ?? '').trim() || '未命名裝備',
           weight: clampWeight(gear.weight),
           props: uniqueStrings(gear.props),
-          lastSelectedTarget: typeof gear.lastSelectedTarget === 'string' ? gear.lastSelectedTarget : ''
+          lastSelectedTarget: typeof gear.lastSelectedTarget === 'string' ? gear.lastSelectedTarget : '',
+          fromStarter: !!gear.fromStarter
         };
       });
 

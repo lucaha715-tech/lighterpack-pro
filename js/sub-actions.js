@@ -480,7 +480,8 @@ window.PackingActions = (function () {
                   name: name,
                   weight: gearDef.weight,
                   props: gearDef.props.slice(),
-                  lastSelectedTarget: target
+                  lastSelectedTarget: target,
+                  fromStarter: true
                 };
                 next.gearRepository.push(found);
                 byName[name] = found;
@@ -501,6 +502,27 @@ window.PackingActions = (function () {
     return { ok: true, state: PackingRules.sanitize(next), tripId: tripId };
   }
 
+  /** 刪掉沒有被任何行程引用的範本裝備。使用者原本就有的同名裝備不會被刪。 */
+  function dropUnusedStarterGear(state) {
+    if (!state || !Array.isArray(state.gearRepository)) return state;
+    const used = {};
+    Object.keys(state.trips || {}).forEach(function (tripId) {
+      const trip = state.trips[tripId];
+      (trip && trip.packingList || []).forEach(function (main) {
+        (main.subCategories || []).forEach(function (sub) {
+          (sub.items || []).forEach(function (item) {
+            if (item && item.repoId) used[String(item.repoId)] = true;
+          });
+        });
+      });
+    });
+    state.gearRepository = state.gearRepository.filter(function (gear) {
+      if (!gear || !gear.fromStarter) return true;
+      return !!used[String(gear.id)];
+    });
+    return state;
+  }
+
   return {
     filterGear: filterGear,
     addGearToList: addGearToList,
@@ -510,6 +532,7 @@ window.PackingActions = (function () {
     setChecked: setChecked,
     exportCurrentTrip: exportCurrentTrip,
     importSnapshot: importSnapshot,
-    createStarterTrip: createStarterTrip
+    createStarterTrip: createStarterTrip,
+    dropUnusedStarterGear: dropUnusedStarterGear
   };
 })();

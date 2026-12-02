@@ -38,7 +38,7 @@
     <div class="panel" id="leftMainPanel">
         <div class="trip-title-area" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <h2 id="tripTitleLabel" style="margin:0;">我的當前打包清單</h2>
+                <h2 id="tripTitleLabel" class="trip-title"><span class="trip-title-text">我的當前打包清單</span></h2>
                 <button type="button" id="editTripTitleBtn" class="btn-sm btn-secondary" onclick="TripList.renameTripTitle()">✏️ 修改名稱</button>
             </div>
             <button type="button" id="printPdfBtn" class="btn-sm btn-secondary" onclick="window.print()">🖨️ 輸出 PDF 檢查表</button>
@@ -155,6 +155,7 @@
         <div class="drawer-handle"></div>
         <div class="drawer-title">加入已有裝備</div>
         <div id="phoneChips" class="phone-chips"></div>
+        <input type="search" id="phoneGearQuery" class="phone-gear-query" placeholder="搜尋裝備名稱" oninput="GearPicker.setQuery(this.value)">
         <div id="phoneTargetBox" class="phone-target-box"></div>
         <div id="phoneGearList" class="phone-gear-list"></div>
     </div>

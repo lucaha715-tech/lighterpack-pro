@@ -64,7 +64,7 @@ window.GearPicker = (function () {
       item.className = 'gear-pool-item';
       item.innerHTML =
         '<div style="display:flex; align-items:center; width:100%; gap:4px; min-width:0;">' +
-          '<span style="font-size:14px; flex-shrink:0; user-select:none; display:inline-flex; align-items:center; width:16px; justify-content:center;">' + GearWarehouse.icon(gear.name) + '</span>' +
+          '<span class="pool-gear-icon" data-gear-id="' + esc(gear.id) + '" style="font-size:14px; flex-shrink:0; user-select:none; display:inline-flex; align-items:center; width:16px; justify-content:center;">' + GearWarehouse.icon(gear.name) + '</span>' +
           '<input type="text" class="compact-input-name" value="' + esc(gear.name) + '" data-gear-id="' + esc(gear.id) + '" onchange="GearWarehouse.rename(this.dataset.gearId, this.value)">' +
           '<div style="display:inline-flex; align-items:center; flex-shrink:0; height:18px; margin-right:2px;">' +
             '<input type="number" step="any" class="compact-input-weight" value="' + gear.weight + '" data-gear-id="' + esc(gear.id) + '" onchange="GearWarehouse.setWeight(this.dataset.gearId, this.value)">' +
@@ -98,6 +98,13 @@ window.GearPicker = (function () {
     renderPool();
   }
 
+  function setQuery(value) {
+    nameQuery = String(value || '');
+    const field = document.getElementById('phoneGearQuery');
+    if (field && field.value !== nameQuery) field.value = nameQuery;
+    renderPhone();
+  }
+
   function targetChoices() {
     const list = [];
     TripList.currentList().forEach(function (main, mainIndex) {
@@ -129,6 +136,7 @@ window.GearPicker = (function () {
   }
 
   let pendingGearId = '';
+  let nameQuery = '';
 
   function toast(text) {
     const el = document.getElementById('packToast');
@@ -158,9 +166,13 @@ window.GearPicker = (function () {
         sub.items.forEach(function (item) { onList[item.repoId] = true; });
       });
     });
-    const filtered = PackingActions.filterGear(GearWarehouse.list(), filterValue);
+    const needle = nameQuery.trim().toLowerCase();
+    const filtered = PackingActions.filterGear(GearWarehouse.list(), filterValue).filter(function (gear) {
+      if (!needle) return true;
+      return String(gear.name).toLowerCase().indexOf(needle) !== -1;
+    });
     if (filtered.length === 0) {
-      list.innerHTML = '<p style="color:#6d4c41;">無符合此性質的裝備</p>';
+      list.innerHTML = '<p style="color:#6d4c41;">無符合的裝備</p>';
       return;
     }
     list.innerHTML = filtered.map(function (gear) {
@@ -262,6 +274,7 @@ window.GearPicker = (function () {
     renderFilter: renderFilter,
     renderPool: renderPool,
     setFilter: setFilter,
+    setQuery: setQuery,
     quickAdd: quickAdd,
     chooseTarget: chooseTarget,
     cancelTarget: cancelTarget,
