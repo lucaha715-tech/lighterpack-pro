@@ -106,16 +106,33 @@
     </div>
 
     <div id="newTripModal" class="modal">
-        <div class="modal-content" style="width:360px;">
+        <div class="modal-content">
             <h3 style="margin-bottom: 12px;">➕ 新增行程打包清單</h3>
             <input type="text" id="modalNewTripName" placeholder="請輸入新行程清單主題名稱" style="width:100%; box-sizing:border-box;">
             <label style="font-size: 13px; font-weight: bold; margin-top: 12px; display:block;">📋 選擇複製來源？</label>
             <select id="modalCopyStructureSelect" style="width:100%; margin-top:5px; margin-bottom: 12px;"></select>
-            <label style="font-size: 13px; font-weight: bold; display:block;">⚙️ 選擇複製模式：</label>
-            <select id="modalCopyModeSelect" style="width:100%; margin-top:5px; margin-bottom: 15px;">
-                <option value="structure">📁 僅複製分類架構（裝備不帶入）</option>
-                <option value="all">📦 全部複製（包含內嵌裝備與備註）</option>
-            </select>
+            <div id="modalCopyModeBox">
+                <label style="font-size: 13px; font-weight: bold; display:block;">⚙️ 選擇複製模式：</label>
+                <select id="modalCopyModeSelect" style="width:100%; margin-top:5px; margin-bottom: 15px;">
+                    <option value="structure">📁 僅複製分類架構（裝備不帶入）</option>
+                    <option value="all">📦 全部複製（包含內嵌裝備與備註）</option>
+                </select>
+            </div>
+            <div id="modalStarterBox">
+                <label style="font-size: 13px; font-weight: bold; display:block;">🌏 選擇海內或海外旅行：</label>
+                <select id="modalTripRegion" style="width:100%; margin-top:5px; margin-bottom: 12px;">
+                    <option value="domestic">海內</option>
+                    <option value="overseas">海外</option>
+                </select>
+                <label style="font-size: 13px; font-weight: bold; display:block;">🎒 選擇旅遊類型：</label>
+                <select id="modalTripKind" style="width:100%; margin-top:5px; margin-bottom: 8px;">
+                    <option value="general">一般旅遊</option>
+                    <option value="hike">登山健行</option>
+                    <option value="dive">潛水</option>
+                    <option value="ski">滑雪</option>
+                </select>
+                <p class="starter-note">會依「海內或海外 → 旅遊類型」建立基本大項、小項和必帶物品。倉庫裡已有同名裝備會沿用。</p>
+            </div>
             <div style="display:flex; justify-content:flex-end; gap:8px;">
                 <button type="button" class="btn-secondary" onclick="TripList.closeNewTripModal()">❌ 否，取消關閉</button>
                 <button type="button" onclick="TripList.submitNewTrip()">✔️ 是，確認建立</button>

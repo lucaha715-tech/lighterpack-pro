@@ -100,16 +100,32 @@ window.GearPicker = (function () {
 
   function targetChoices() {
     const list = [];
-    TripList.currentList().forEach(function (main) {
+    TripList.currentList().forEach(function (main, mainIndex) {
+      const color = TripList.color(mainIndex);
       main.subCategories.forEach(function (sub) {
         list.push({
           value: main.id + '|' + sub.id,
           label: main.name + ' → ' + sub.name,
-          subName: sub.name
+          subName: sub.name,
+          color: color,
+          tint: TripList.tint(color, 0.25)
         });
       });
     });
     return list;
+  }
+
+  function currentPlacement(gearId) {
+    let found = '';
+    TripList.currentList().forEach(function (main) {
+      main.subCategories.forEach(function (sub) {
+        if (found) return;
+        if (sub.items.some(function (item) { return item.repoId === gearId; })) {
+          found = main.id + '|' + sub.id;
+        }
+      });
+    });
+    return found;
   }
 
   let pendingGearId = '';
@@ -136,14 +152,21 @@ window.GearPicker = (function () {
       return '<button type="button" class="phone-chip' + active + '" data-filter="' + esc(option.value) + '" onclick="GearPicker.setFilter(this.dataset.filter)">' + esc(option.label) + '</button>';
     }).join('');
 
+    const onList = {};
+    TripList.currentList().forEach(function (main) {
+      main.subCategories.forEach(function (sub) {
+        sub.items.forEach(function (item) { onList[item.repoId] = true; });
+      });
+    });
     const filtered = PackingActions.filterGear(GearWarehouse.list(), filterValue);
     if (filtered.length === 0) {
       list.innerHTML = '<p style="color:#6d4c41;">無符合此性質的裝備</p>';
       return;
     }
     list.innerHTML = filtered.map(function (gear) {
+      const mark = onList[gear.id] ? '<span class="phone-on-list">（已加入）</span>' : '';
       return '<button type="button" class="phone-gear-row" data-gear-id="' + esc(gear.id) + '" onclick="GearPicker.quickAdd(this.dataset.gearId)">' +
-        '<span class="phone-gear-name">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>' +
+        '<span class="phone-gear-name">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + mark + '</span>' +
         '<span class="phone-gear-weight">' + WeightChart.format(gear.weight, 1) + 'g</span>' +
         '<span class="phone-gear-add">加入</span></button>';
     }).join('');
@@ -161,20 +184,36 @@ window.GearPicker = (function () {
     if (!gear) return;
     const choices = targetChoices();
     if (choices.length === 0) return alert('請先建立小項分類');
-    const known = choices.some(function (item) { return item.value === gear.lastSelectedTarget; });
-    if (known) return commitAdd(gearId, gear.lastSelectedTarget);
+    const placed = currentPlacement(gearId);
+    if (placed) return commitAdd(gearId, placed);
     pendingGearId = gearId;
+    document.body.classList.add('is-picking');
     const box = document.getElementById('phoneTargetBox');
     const esc = PackingRules.escapeHtml;
     box.classList.add('is-open');
-    box.innerHTML = '<div style="font-weight:700;margin-bottom:6px;">加入到哪個分類？</div>' +
+    box.innerHTML = '<div class="phone-target-head"><span>加入到哪個分類？</span>' +
+      '<button type="button" class="btn-sm btn-secondary" onclick="GearPicker.cancelTarget()">取消</button></div>' +
+      '<div class="phone-target-list">' +
       choices.map(function (item) {
-        return '<button type="button" data-target="' + esc(item.value) + '" onclick="GearPicker.chooseTarget(this.dataset.target)">' + esc(item.label) + '</button>';
-      }).join('');
+        return '<button type="button" class="phone-target-choice" data-target="' + esc(item.value) + '" onclick="GearPicker.chooseTarget(this.dataset.target)" style="background-color:' + item.tint + '; border-left:8px solid ' + item.color + ';">' +
+          '<span class="color-indicator" style="background-color:' + item.color + ';"></span>' +
+          esc(item.label) + '</button>';
+      }).join('') +
+      '</div>';
+  }
+
+  function cancelTarget() {
+    pendingGearId = '';
+    document.body.classList.remove('is-picking');
+    const box = document.getElementById('phoneTargetBox');
+    if (!box) return;
+    box.classList.remove('is-open');
+    box.innerHTML = '';
   }
 
   function chooseTarget(value) {
     const gearId = pendingGearId;
+    document.body.classList.remove('is-picking');
     const box = document.getElementById('phoneTargetBox');
     box.classList.remove('is-open');
     box.innerHTML = '';
@@ -225,6 +264,7 @@ window.GearPicker = (function () {
     setFilter: setFilter,
     quickAdd: quickAdd,
     chooseTarget: chooseTarget,
+    cancelTarget: cancelTarget,
     pull: pull,
     openProps: openProps,
     closeModal: closeModal,

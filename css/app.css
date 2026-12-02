@@ -123,6 +123,8 @@ button:hover { background-color: #6d4c41; }
 .bar-segment:hover .tooltip { visibility: visible; opacity: 1; }
 
 .main-category { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; background: var(--main-cat-bg); }
+.main-title { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; min-width: 0; }
+.main-rename-input { margin: 0; width: 148px; max-width: 42vw; box-sizing: border-box; padding: 4px 8px; }
 .sub-category { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; margin-left: 20px; background: var(--sub-cat-bg); }
 
 .sub-head {
@@ -410,15 +412,14 @@ body.layout-phone[data-phone-tab="add"] #addDrawer {
     display: flex;
     flex-direction: column;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 72px;
-    height: min(62vh, 520px);
+    inset: 0;
     z-index: 65;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0;
     background: #ffffff;
-    border-radius: 16px 16px 0 0;
-    border: 1px solid var(--border);
-    padding: 8px 12px 12px;
+    padding: 12px 12px 92px;
 }
 
 .drawer-handle {
@@ -456,7 +457,7 @@ body.layout-phone[data-phone-tab="add"] #addDrawer {
     border-color: var(--primary);
 }
 
-.phone-gear-list { overflow: auto; }
+.phone-gear-list { overflow: auto; flex: 1; min-height: 0; }
 
 .phone-gear-row {
     width: 100%;
@@ -471,8 +472,9 @@ body.layout-phone[data-phone-tab="add"] #addDrawer {
     border: 1px solid var(--border);
 }
 
-.phone-gear-name { flex: 1; font-weight: 600; }
-.phone-gear-weight { color: #6d4c41; font-weight: 700; }
+.phone-gear-name { flex: 1; min-width: 0; font-weight: 600; }
+.phone-on-list { font-weight: 500; color: #2e7d32; font-size: 12px; }
+.phone-gear-weight { color: #6d4c41; font-weight: 700; white-space: nowrap; }
 .phone-gear-add {
     background: var(--primary);
     color: #ffffff;
@@ -491,16 +493,75 @@ body.layout-phone[data-phone-tab="add"] #addDrawer {
 .phone-list-row .note-input { display: none; }
 
 .phone-target-box { display: none; margin-bottom: 8px; }
-.phone-target-box.is-open { display: block; }
-.phone-target-box button {
-    display: block;
+.phone-target-box.is-open {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 52%;
+}
+body.is-picking .drawer-handle,
+body.is-picking .drawer-title,
+body.is-picking #phoneChips,
+body.is-picking #phoneGearList { display: none; }
+body.is-picking .phone-target-box.is-open {
+    flex: 1;
+    max-height: none;
+    margin-bottom: 0;
+    overflow: hidden;
+}
+body.is-picking .phone-target-list { flex: 1; }
+.phone-target-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.phone-target-list {
+    overflow-y: auto;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+}
+.phone-target-box .phone-target-choice {
+    display: flex;
+    align-items: center;
     width: 100%;
     margin-bottom: 6px;
     min-height: 44px;
     text-align: left;
-    background: var(--sub-cat-bg);
-    color: var(--text);
+    color: #3e2723;
+    font-weight: 500;
     border: 1px solid var(--border);
+    border-left-width: 8px;
+}
+
+body.layout-phone .sub-category { margin-left: 0; }
+body.layout-phone .sub-head,
+body.layout-phone .sub-head-main,
+body.layout-phone .step-sub-row {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+body.layout-phone .sub-head-main { flex: 1; min-width: 0; }
+body.layout-phone .sub-head h4,
+body.layout-phone .step-sub-name {
+    margin: 0;
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.layout-phone .fold-btn,
+body.layout-phone .weight-badge,
+body.layout-phone .sub-head-actions { flex-shrink: 0; white-space: nowrap; }
+body.layout-phone .sub-collapsed-note {
+    margin: 0 0 0 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 #packToast {
@@ -554,6 +615,8 @@ body.layout-tablet #moreBtn { display: inline-flex; align-items: center; }
 #moreSheet { display: none; }
 body.more-open #moreSheet {
     display: flex;
+    flex-direction: column;
+    align-items: center;
     position: fixed;
     z-index: 80;
     inset: 0;
@@ -561,6 +624,7 @@ body.more-open #moreSheet {
     padding: 16px;
     padding-bottom: 108px;
     overflow: auto;
+    box-sizing: border-box;
 }
 
 .more-sheet-card {
@@ -570,7 +634,24 @@ body.more-open #moreSheet {
     width: 100%;
     max-width: 640px;
     margin: 0 auto;
+    flex: 0 0 auto;
+    box-sizing: border-box;
 }
+
+#moreSheet .panel,
+#moreSheet .flex-box,
+#moreSheet input {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#moreSheet .flex-box input {
+    flex: 1 1 140px;
+    min-width: 0;
+    width: auto;
+}
+
+#propertyContainer { display: flex; flex-wrap: wrap; }
 
 .more-sheet-head {
     display: flex;
@@ -589,3 +670,10 @@ body.more-open #moreSheet {
 
 .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); align-items: center; justify-content: center; }
 .modal-content { background-color: var(--sub-cat-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border); width: 340px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+#newTripModal .modal-content {
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    box-sizing: border-box;
+}
+.starter-note { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: #6d4c41; }

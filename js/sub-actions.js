@@ -287,6 +287,220 @@ window.PackingActions = (function () {
     };
   }
 
+  function piece(name, weight, props, note) {
+    return { name: name, weight: weight, props: props || [], note: note || '' };
+  }
+
+  function block(name, items) {
+    return { name: name, items: items };
+  }
+
+  function section(name, subs) {
+    return { name: name, subs: subs };
+  }
+
+  function starterOutline(region, kind) {
+    const overseas = region === 'overseas';
+    if (region !== 'domestic' && region !== 'overseas') return null;
+    const papers = overseas
+      ? section('證件與金錢', [
+          block('證件', [
+            piece('護照', 40, ['重要']),
+            piece('簽證或入境文件', 5, ['重要']),
+            piece('機票', 5, ['重要'])
+          ]),
+          block('金錢與保險', [
+            piece('外幣現金', 30, ['重要']),
+            piece('信用卡', 5, ['重要']),
+            piece('旅遊保險單', 5, ['重要'])
+          ])
+        ])
+      : section('證件與金錢', [
+          block('證件', [
+            piece('身分證', 10, ['重要']),
+            piece('健保卡', 5, ['重要'])
+          ]),
+          block('金錢', [
+            piece('現金', 20, ['重要']),
+            piece('信用卡', 5, ['重要'])
+          ])
+        ]);
+    const power = [
+      piece('手機', 180, ['電子']),
+      piece('行動電源', 200, ['電子']),
+      piece('充電線', 30, ['電子'])
+    ];
+    if (overseas) power.push(piece('轉換插頭', 80, ['電子']));
+    const electronics = section('電子設備', [block('電源', power)]);
+    const wash = section('盥洗日用', [
+      block('盥洗', [
+        piece('牙刷', 20, ['盥洗']),
+        piece('牙膏', 50, ['盥洗']),
+        piece('毛巾', 150, ['盥洗'])
+      ])
+    ]);
+
+    if (kind === 'general') {
+      return [
+        papers,
+        section('衣物', [
+          block('上衣下著', [piece('換洗衣物', 400, ['保暖']), piece('內衣褲', 150, ['保暖'])]),
+          block('外套鞋襪', [piece('薄外套', 300, ['保暖']), piece('舒適鞋', 600, []), piece('襪子', 80, [])])
+        ]),
+        section('盥洗日用', [
+          block('盥洗', [
+            piece('牙刷', 20, ['盥洗']),
+            piece('牙膏', 50, ['盥洗']),
+            piece('毛巾', 150, ['盥洗'])
+          ]),
+          block('日用', [piece('水壺', 120, []), piece('雨傘', 250, ['雨具']), piece('防曬乳', 80, ['防曬'])])
+        ]),
+        electronics,
+        section('醫藥', [block('藥品', overseas
+          ? [piece('個人常備藥', 50, ['醫療']), piece('腸胃藥', 30, ['醫療'])]
+          : [piece('個人常備藥', 50, ['醫療'])])])
+      ];
+    }
+    if (kind === 'hike') {
+      return [
+        papers,
+        section('背負與衣著', [
+          block('背包', [piece('登山背包', 900, ['包包'])]),
+          block('衣物', [
+            piece('排汗衣', 150, ['排汗']),
+            piece('保暖外套', 400, ['保暖']),
+            piece('雨衣', 280, ['雨具']),
+            piece('排汗襪', 60, ['排汗']),
+            piece('帽子', 50, ['防曬'])
+          ]),
+          block('鞋', [piece('登山鞋', 800, [])])
+        ]),
+        section('安全與糧食', [
+          block('安全', [piece('頭燈', 80, ['求生']), piece('急救包', 150, ['醫療']), piece('哨子', 10, ['求生'])]),
+          block('飲食', [piece('水壺', 120, []), piece('行動糧', 200, [])])
+        ]),
+        wash,
+        electronics
+      ];
+    }
+    if (kind === 'dive') {
+      const license = overseas
+        ? [piece('護照', 40, ['重要']), piece('潛水證照', 10, ['重要']), piece('機票', 5, ['重要']), piece('潛水保險單', 5, ['重要'])]
+        : [piece('身分證', 10, ['重要']), piece('潛水證照', 10, ['重要'])];
+      return [
+        section('證件', [block('證件', license)]),
+        section('潛水裝備', [
+          block('個人裝備', [
+            piece('面鏡', 180, ['潛水'], '可現場租借，仍先列入以免遺漏'),
+            piece('呼吸管', 150, ['潛水'], '可現場租借，仍先列入以免遺漏'),
+            piece('蛙鞋', 900, ['潛水'], '可現場租借，仍先列入以免遺漏'),
+            piece('防寒衣', 800, ['潛水'], '水溫低時需要，可現場租借')
+          ])
+        ]),
+        section('個人用品', [
+          block('海邊日用', [
+            piece('防曬乳', 80, ['防曬']),
+            piece('拖鞋', 200, []),
+            piece('速乾毛巾', 120, ['盥洗']),
+            piece('防水袋', 80, [])
+          ]),
+          wash.subs[0]
+        ]),
+        electronics
+      ];
+    }
+    if (kind === 'ski') {
+      return [
+        papers,
+        section('雪場衣著', [
+          block('雪衣雪褲', [
+            piece('雪衣', 800, ['保暖']),
+            piece('雪褲', 700, ['保暖']),
+            piece('保暖內層', 200, ['保暖'])
+          ]),
+          block('配件', [
+            piece('雪襪', 80, ['保暖']),
+            piece('手套', 120, ['保暖']),
+            piece('毛帽', 60, ['保暖'])
+          ])
+        ]),
+        section('護具與保養', [
+          block('護具', [
+            piece('雪鏡', 150, ['滑雪']),
+            piece('頭盔', 500, ['滑雪'], '可現場租借，仍先列入以免遺漏')
+          ]),
+          block('保養', [piece('防曬乳', 80, ['防曬']), piece('暖暖包', 40, ['保暖'])])
+        ]),
+        wash,
+        electronics
+      ];
+    }
+    return null;
+  }
+
+  /**
+   * 依海內或海外、旅遊類型建立新行程。
+   * 同名裝備沿用倉庫現有那筆；沒有的才新增。
+   * options: { title, region, kind }。newId(prefix) 由呼叫端提供。
+   */
+  function createStarterTrip(state, options, newId) {
+    const titleCheck = PackingRules.requireText(options && options.title, '行程清單名稱');
+    if (!titleCheck.ok) return { ok: false, message: titleCheck.message, state: state };
+    if (typeof newId !== 'function') return { ok: false, message: '無法產生新的行程編號。', state: state };
+    const outline = starterOutline(options.region, options.kind);
+    if (!outline) return { ok: false, message: '請選擇海內或海外，以及旅遊類型。', state: state };
+
+    const next = clone(state);
+    if (!Array.isArray(next.gearRepository)) next.gearRepository = [];
+    if (!Array.isArray(next.properties)) next.properties = [];
+    const byName = {};
+    next.gearRepository.forEach(function (gear) {
+      byName[String(gear.name).trim()] = gear;
+    });
+
+    const packingList = outline.map(function (mainDef) {
+      const mainId = newId('m_');
+      return {
+        id: mainId,
+        name: mainDef.name,
+        isGroupGear: false,
+        groupPeopleCount: 1,
+        subCategories: mainDef.subs.map(function (subDef) {
+          const subId = newId('s_');
+          const target = mainId + '|' + subId;
+          return {
+            id: subId,
+            name: subDef.name,
+            items: subDef.items.map(function (gearDef) {
+              const name = String(gearDef.name).trim();
+              let found = byName[name];
+              if (!found) {
+                found = {
+                  id: newId('g_'),
+                  name: name,
+                  weight: gearDef.weight,
+                  props: gearDef.props.slice(),
+                  lastSelectedTarget: target
+                };
+                next.gearRepository.push(found);
+                byName[name] = found;
+              }
+              gearDef.props.forEach(function (prop) {
+                if (next.properties.indexOf(prop) < 0) next.properties.push(prop);
+              });
+              return { repoId: found.id, count: 1, note: gearDef.note };
+            })
+          };
+        })
+      };
+    });
+
+    const tripId = newId('t_');
+    next.trips[tripId] = { title: titleCheck.value, packingList: packingList };
+    next.currentTripId = tripId;
+    return { ok: true, state: PackingRules.sanitize(next), tripId: tripId };
+  }
+
   return {
     filterGear: filterGear,
     addGearToList: addGearToList,
@@ -295,6 +509,7 @@ window.PackingActions = (function () {
     checkKey: checkKey,
     setChecked: setChecked,
     exportCurrentTrip: exportCurrentTrip,
-    importSnapshot: importSnapshot
+    importSnapshot: importSnapshot,
+    createStarterTrip: createStarterTrip
   };
 })();

@@ -150,7 +150,7 @@ window.TripList = (function () {
         '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(0,0,0,0.08); padding-bottom:8px;">' +
           '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
             '<span class="color-indicator" style="background-color: ' + assigned + ';"></span>' +
-            '<h3 style="margin:0;">📁 ' + esc(main.name) + '</h3>' +
+            '<h3 class="main-title" data-main="' + esc(main.id) + '">📁 <span class="main-title-text">' + esc(main.name) + '</span></h3>' +
             '<span class="weight-badge">' + WeightChart.format(raw, 1) + 'g</span>' +
             groupBadge +
             '<button type="button" class="btn-sm btn-secondary" data-main="' + esc(main.id) + '" onclick="TripList.renameMain(this.dataset.main)">✏️</button>' +
@@ -172,12 +172,12 @@ window.TripList = (function () {
         subDiv.className = 'sub-category';
         subDiv.innerHTML =
           '<div class="sub-head">' +
-            '<div style="display:flex; align-items:center; gap:6px; flex:1;">' +
+            '<div class="sub-head-main" style="display:flex; align-items:center; gap:6px;">' +
               '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
               '<h4 style="margin:0;">📂 ' + esc(sub.name) + '</h4>' +
               '<span class="weight-badge" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
             '</div>' +
-            '<div>' +
+            '<div class="sub-head-actions">' +
               '<button type="button" class="btn-sm btn-secondary" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.renameSub(this.dataset.main, this.dataset.sub)">✏️</button>' +
               '<button type="button" class="btn-sm btn-danger" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.deleteSub(this.dataset.main, this.dataset.sub)">🗑️</button>' +
             '</div>' +
@@ -215,7 +215,7 @@ window.TripList = (function () {
             subDiv.insertAdjacentHTML('beforeend', '<p style="color:#6d4c41; font-size:12px; margin-left:10px;">尚無裝備，請從右側選擇加入</p>');
           }
         } else {
-          subDiv.insertAdjacentHTML('beforeend', '<p style="color:#797d7f; font-size:12px; margin-left:24px; font-style:italic;">已收合 ' + sub.items.length + ' 項裝備...</p>');
+          subDiv.insertAdjacentHTML('beforeend', '<p class="sub-collapsed-note" style="color:#797d7f; font-size:12px; font-style:italic;">已收合 ' + sub.items.length + ' 項裝備</p>');
         }
         mainDiv.appendChild(subDiv);
       });
@@ -244,7 +244,18 @@ window.TripList = (function () {
           return '<option value="' + esc(id) + '">複製自「' + esc(PackingState.data.trips[id].title) + '」</option>';
         }).join('');
     }
+    if (select) select.onchange = noteTripSource;
+    noteTripSource();
     document.getElementById('newTripModal').style.display = 'flex';
+  }
+
+  function noteTripSource() {
+    const source = document.getElementById('modalCopyStructureSelect');
+    const blank = !source || source.value === 'none';
+    const copyBox = document.getElementById('modalCopyModeBox');
+    const starterBox = document.getElementById('modalStarterBox');
+    if (copyBox) copyBox.style.display = blank ? 'none' : 'block';
+    if (starterBox) starterBox.style.display = blank ? 'block' : 'none';
   }
 
   function closeNewTripModal() {
@@ -256,6 +267,20 @@ window.TripList = (function () {
     if (!nameCheck.ok) return alert('請輸入行程清單名稱！');
 
     const sourceId = document.getElementById('modalCopyStructureSelect').value;
+    if (sourceId === 'none') {
+      const result = PackingActions.createStarterTrip(PackingState.data, {
+        title: nameCheck.value,
+        region: document.getElementById('modalTripRegion').value,
+        kind: document.getElementById('modalTripKind').value
+      }, PackingState.newId);
+      if (!result.ok) return alert(result.message);
+      PackingState.replace(result.state);
+      closeNewTripModal();
+      ChecklistIO.exitToEditor();
+      renderAll();
+      return;
+    }
+
     const mode = document.getElementById('modalCopyModeSelect').value;
     const newId = PackingState.newId('t_');
     let copied = [];
@@ -326,15 +351,54 @@ window.TripList = (function () {
   function renameMain(mainId) {
     const main = findMain(PackingState.data, mainId);
     if (!main) return;
-    const entered = prompt('請輸入新大項名稱：', main.name);
-    if (entered === null) return;
-    const nameCheck = PackingRules.requireText(entered, '大項名稱');
-    if (!nameCheck.ok) return alert(nameCheck.message);
-    PackingState.update(function (data) {
-      const target = findMain(data, mainId);
-      if (target) target.name = nameCheck.value;
+    const title = document.querySelector('.main-title[data-main="' + CSS.escape(mainId) + '"]');
+    const text = title && title.querySelector('.main-title-text');
+    if (!text || title.querySelector('input')) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'main-rename-input';
+    input.value = main.name;
+    input.setAttribute('aria-label', '大項名稱');
+    text.replaceWith(input);
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'btn-sm';
+    ok.textContent = '確定';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn-sm btn-secondary';
+    cancel.textContent = '取消';
+    title.appendChild(ok);
+    title.appendChild(cancel);
+    input.focus();
+    input.select();
+    let done = false;
+    function finish(saveIt) {
+      if (done) return;
+      if (!saveIt) {
+        done = true;
+        renderAll();
+        return;
+      }
+      const nameCheck = PackingRules.requireText(input.value, '大項名稱');
+      if (!nameCheck.ok) {
+        alert(nameCheck.message);
+        input.focus();
+        return;
+      }
+      done = true;
+      PackingState.update(function (data) {
+        const target = findMain(data, mainId);
+        if (target) target.name = nameCheck.value;
+      });
+      renderAll();
+    }
+    ok.addEventListener('click', function () { finish(true); });
+    cancel.addEventListener('click', function () { finish(false); });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') finish(true);
+      if (event.key === 'Escape') finish(false);
     });
-    renderAll();
   }
 
   function deleteMain(mainId) {
@@ -471,6 +535,7 @@ window.TripList = (function () {
     renderList: renderList,
     switchTrip: switchTrip,
     openNewTripModal: openNewTripModal,
+    noteTripSource: noteTripSource,
     closeNewTripModal: closeNewTripModal,
     submitNewTrip: submitNewTrip,
     deleteCurrentTrip: deleteCurrentTrip,

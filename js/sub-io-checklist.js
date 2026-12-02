@@ -68,8 +68,9 @@ window.ChecklistIO = (function () {
         const collapsed = !!PackingState.data.collapsedSubs[sub.id];
         html +=
           '<div class="step-sub-row">' +
-            '<span>📂 ' + esc(sub.name) + ' <span style="font-size:11px; font-weight:normal; color:#797d7f;">(' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g)</span></span>' +
-            '<button type="button" class="fold-btn" style="font-size:11px;" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[展開]' : '[收折]') + '</button>' +
+            '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
+            '<span class="step-sub-name">📂 ' + esc(sub.name) + '</span>' +
+            '<span class="weight-badge" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
           '</div>';
 
         if (collapsed) return;
