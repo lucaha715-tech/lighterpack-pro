@@ -178,14 +178,12 @@ window.TripList = (function () {
         subDiv.className = 'sub-category';
         subDiv.innerHTML =
           '<div class="sub-head">' +
-            '<div class="sub-head-main" style="display:flex; align-items:center; gap:6px;">' +
-              '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
-              '<h4 class="sub-title" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '">📂 <span class="sub-title-text">' + esc(sub.name) + '</span></h4>' +
-              '<span class="weight-badge" data-weight-sub="' + esc(sub.id) + '" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
-            '</div>' +
+            '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
+            '<h4 class="sub-title" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '">📂 <span class="sub-title-text">' + esc(sub.name) + '</span></h4>' +
+            '<span class="weight-badge" data-weight-sub="' + esc(sub.id) + '" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
             '<div class="sub-head-actions">' +
-              '<button type="button" class="btn-sm btn-secondary" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.renameSub(this.dataset.main, this.dataset.sub)">✏️</button>' +
-              '<button type="button" class="btn-sm btn-danger" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.deleteSub(this.dataset.main, this.dataset.sub)">🗑️</button>' +
+              '<button type="button" class="btn-sm btn-secondary sub-icon-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.renameSub(this.dataset.main, this.dataset.sub)" aria-label="重新命名">✏️</button>' +
+              '<button type="button" class="btn-sm btn-danger sub-icon-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.deleteSub(this.dataset.main, this.dataset.sub)" aria-label="刪除">🗑️</button>' +
             '</div>' +
           '</div>';
 

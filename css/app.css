@@ -132,9 +132,25 @@ body.layout-phone .sub-title:has(.main-rename-input) { overflow: visible; white-
 .sub-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     margin-bottom: 6px;
+}
+
+.sub-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.sub-icon-btn {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
 }
 
 .gear-item-row {
@@ -495,20 +511,45 @@ body.layout-phone .phone-item-name .left-list-gear-name {
 }
 
 body.layout-phone .phone-item-controls {
-    display: flex;
+    display: grid;
+    grid-template-columns: 52px 102px 40px;
+    column-gap: 6px;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: start;
     width: 100%;
     max-width: 100%;
 }
 
 body.layout-phone .phone-item-controls .left-list-gear-weight {
-    width: auto;
-    flex: 0 0 auto;
+    width: 52px;
+    flex: none;
     text-align: left;
     white-space: nowrap;
     font-size: 13px;
+}
+
+body.layout-phone .phone-item-controls .qty-stepper {
+    width: 102px;
+    justify-content: space-between;
+}
+
+body.layout-phone .phone-item-controls .qty-btn {
+    width: 35px;
+    min-width: 35px;
+}
+
+body.layout-phone .phone-item-controls .qty-value {
+    width: 24px;
+    min-width: 24px;
+    flex: 0 0 24px;
+}
+
+body.layout-phone .phone-item-controls .btn-danger {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    white-space: nowrap;
+    text-align: center;
 }
 
 body.layout-tablet .top-management,
@@ -682,15 +723,37 @@ body.is-picking .phone-target-list { flex: 1; }
     border-left-width: 8px;
 }
 
-body.layout-phone .sub-category { margin-left: 0; }
-body.layout-phone .sub-head,
-body.layout-phone .sub-head-main,
-body.layout-phone .step-sub-row {
-    flex-wrap: nowrap;
-    min-width: 0;
+body.layout-phone .panel { padding: 12px; }
+body.layout-phone .main-category { padding: 10px; }
+body.layout-phone .sub-category { margin-left: 0; padding: 8px; }
+body.layout-phone .sub-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "name name name"
+        "fold badge actions";
+    column-gap: 6px;
+    row-gap: 4px;
+    align-items: center;
 }
-body.layout-phone .sub-head-main { flex: 1; min-width: 0; }
-body.layout-phone .sub-head h4,
+body.layout-phone .sub-head .fold-btn { grid-area: fold; justify-self: start; }
+body.layout-phone .sub-head .sub-title {
+    grid-area: name;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+body.layout-phone .sub-title-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+body.layout-phone .sub-head .weight-badge { grid-area: badge; justify-self: start; margin-left: 0; }
+body.layout-phone .sub-head .sub-head-actions { grid-area: actions; margin-left: 0; justify-self: end; }
+body.layout-phone .step-sub-row { flex-wrap: nowrap; min-width: 0; }
 body.layout-phone .step-sub-name {
     margin: 0;
     min-width: 0;
