@@ -1,0 +1,494 @@
+/**
+ * 主程式：旅行清單架構
+ * 管行程、大項、小項，以及清單上的數量、備註、收折、團體均分。
+ * 裝備的名稱、重量、性質留在倉庫，清單只記倉庫編號。
+ */
+window.PackingState = (function () {
+  const STORAGE_KEY = 'lighterpack_pro_state';
+
+  function createDefault() {
+    return {
+      currentTripId: 't1',
+      properties: ['保暖', '睡眠', '防曬', '醫療', '排汗', '炊具', '雨具'],
+      collapsedSubs: {},
+      checkedItems: {},
+      gearRepository: [
+        { id: 'g1', name: '輕量單人帳', weight: 850, props: ['睡眠'], lastSelectedTarget: 'm1|s1' },
+        { id: 'g2', name: '羽絨睡袋 -10C', weight: 1100, props: ['睡眠'], lastSelectedTarget: 'm1|s2' },
+        { id: 'g3', name: '鈦合金攻頂爐', weight: 45, props: ['炊具'], lastSelectedTarget: '' }
+      ],
+      trips: {
+        t1: {
+          title: '我的當前打包清單',
+          packingList: [
+            {
+              id: 'm1',
+              name: '睡眠系統',
+              isGroupGear: false,
+              groupPeopleCount: 1,
+              subCategories: [
+                { id: 's1', name: '帳篷類', items: [{ repoId: 'g1', count: 1, note: '' }] },
+                { id: 's2', name: '睡墊睡袋類', items: [{ repoId: 'g2', count: 1, note: '' }] }
+              ]
+            }
+          ]
+        }
+      }
+    };
+  }
+
+  const state = {
+    data: createDefault(),
+    load: function () {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        this.data = createDefault();
+        return;
+      }
+      try {
+        this.data = PackingRules.sanitize(JSON.parse(saved));
+      } catch (error) {
+        console.error('LocalStorage 讀取失敗', error);
+        this.data = createDefault();
+      }
+    },
+    save: function () {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+    },
+    update: function (mutator) {
+      mutator(this.data);
+      this.data = PackingRules.sanitize(this.data);
+      this.save();
+    },
+    replace: function (next) {
+      this.data = PackingRules.sanitize(next);
+      this.save();
+    },
+    newId: function (prefix) {
+      return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+  };
+
+  return state;
+})();
+
+window.TripList = (function () {
+  const catColors = ['#388e3c', '#1976d2', '#f57c00', '#d81b60', '#7b1fa2', '#fbc02d', '#0097a7', '#e53935'];
+
+  function color(index) {
+    return catColors[index % catColors.length];
+  }
+
+  function tint(hex, alpha) {
+    const raw = String(hex).replace('#', '');
+    const red = parseInt(raw.substring(0, 2), 16);
+    const green = parseInt(raw.substring(2, 4), 16);
+    const blue = parseInt(raw.substring(4, 6), 16);
+    return 'rgba(' + red + ', ' + green + ', ' + blue + ', ' + alpha + ')';
+  }
+
+  function currentTrip() {
+    return PackingState.data.trips[PackingState.data.currentTripId];
+  }
+
+  function currentList() {
+    return currentTrip().packingList;
+  }
+
+  function findMain(data, mainId) {
+    const trip = data.trips[data.currentTripId];
+    return trip.packingList.find(function (main) { return main.id === mainId; });
+  }
+
+  function findSub(data, mainId, subId) {
+    const main = findMain(data, mainId);
+    return main && main.subCategories.find(function (sub) { return sub.id === subId; });
+  }
+
+  function renderSelect() {
+    const select = document.getElementById('tripSelect');
+    if (!select) return;
+    const esc = PackingRules.escapeHtml;
+    select.innerHTML = Object.keys(PackingState.data.trips).map(function (id) {
+      const selected = id === PackingState.data.currentTripId ? ' selected' : '';
+      return '<option value="' + esc(id) + '"' + selected + '>' + esc(PackingState.data.trips[id].title) + '</option>';
+    }).join('');
+  }
+
+  function renderHeader() {
+    const titleLabel = document.getElementById('tripTitleLabel');
+    if (titleLabel) titleLabel.textContent = currentTrip().title || '未命名清單';
+  }
+
+  function renderList() {
+    const container = document.getElementById('packingListContainer');
+    if (!container) return;
+    const list = currentList();
+    if (list.length === 0) {
+      container.innerHTML = '<p style="color: #5d4037; font-weight: 500;">目前清單空空如也，請先在左側建立大項種類與小項。</p>';
+      return;
+    }
+
+    const esc = PackingRules.escapeHtml;
+    container.innerHTML = '';
+
+    list.forEach(function (main, index) {
+      const raw = WeightChart.rawMain(main);
+      const shared = WeightChart.personalMain(main);
+      const assigned = color(index);
+      const mainDiv = document.createElement('div');
+      mainDiv.className = 'main-category';
+
+      const peopleField = main.isGroupGear
+        ? '分攤人數: <input type="number" min="2" value="' + main.groupPeopleCount + '" data-main="' + esc(main.id) + '" style="width:38px; margin:0; padding:2px; font-size:11px;" onchange="TripList.setGroupPeople(this.dataset.main, this.value)">人'
+        : '';
+      const groupBadge = main.isGroupGear
+        ? '<span class="group-badge">👤 人均: ' + WeightChart.format(shared, 1) + 'g (' + main.groupPeopleCount + '人分攤)</span>'
+        : '';
+
+      mainDiv.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(0,0,0,0.08); padding-bottom:8px;">' +
+          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+            '<span class="color-indicator" style="background-color: ' + assigned + ';"></span>' +
+            '<h3 style="margin:0;">📁 ' + esc(main.name) + '</h3>' +
+            '<span class="weight-badge">' + WeightChart.format(raw, 1) + 'g</span>' +
+            groupBadge +
+            '<button type="button" class="btn-sm btn-secondary" data-main="' + esc(main.id) + '" onclick="TripList.renameMain(this.dataset.main)">✏️</button>' +
+            '<button type="button" class="btn-sm btn-danger" data-main="' + esc(main.id) + '" onclick="TripList.deleteMain(this.dataset.main)">🗑️</button>' +
+          '</div>' +
+          '<div class="flex-box" style="background:rgba(255,255,255,0.4); padding:4px 8px; border-radius:6px; font-size:12px;">' +
+            '<label style="cursor:pointer; font-weight:bold;"><input type="checkbox" data-main="' + esc(main.id) + '" ' + (main.isGroupGear ? 'checked' : '') + ' onchange="TripList.toggleGroup(this.dataset.main, this.checked)"> 👥 團體裝備均分</label>' +
+            peopleField +
+          '</div>' +
+        '</div>' +
+        '<div class="flex-box" style="margin-top:10px;">' +
+          '<input type="text" id="newSubCatName_' + esc(main.id) + '" placeholder="新增子項名稱" style="margin:0; padding:4px; font-size:12px;">' +
+          '<button type="button" class="btn-sm" data-main="' + esc(main.id) + '" onclick="TripList.addSub(this.dataset.main)">新增小項</button>' +
+        '</div>';
+
+      main.subCategories.forEach(function (sub) {
+        const collapsed = !!PackingState.data.collapsedSubs[sub.id];
+        const subDiv = document.createElement('div');
+        subDiv.className = 'sub-category';
+        subDiv.innerHTML =
+          '<div class="sub-head">' +
+            '<div style="display:flex; align-items:center; gap:6px; flex:1;">' +
+              '<button type="button" class="fold-btn" data-sub="' + esc(sub.id) + '" onclick="TripList.toggleSub(this.dataset.sub)">' + (collapsed ? '[＋ 展開]' : '[－ 收折]') + '</button>' +
+              '<h4 style="margin:0;">📂 ' + esc(sub.name) + '</h4>' +
+              '<span class="weight-badge" style="background-color:#8c6239;">' + WeightChart.format(WeightChart.rawSub(sub), 1) + 'g</span>' +
+            '</div>' +
+            '<div>' +
+              '<button type="button" class="btn-sm btn-secondary" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.renameSub(this.dataset.main, this.dataset.sub)">✏️</button>' +
+              '<button type="button" class="btn-sm btn-danger" style="padding:2px 6px; font-size:11px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" onclick="TripList.deleteSub(this.dataset.main, this.dataset.sub)">🗑️</button>' +
+            '</div>' +
+          '</div>';
+
+        if (!collapsed) {
+          sub.items.forEach(function (item, itemIndex) {
+            const gear = GearWarehouse.find(item.repoId);
+            if (!gear) return;
+            const row = document.createElement('div');
+            row.className = 'gear-item-row' + (window.Layout && Layout.isPhone() ? ' phone-list-row' : '');
+            const qty = window.Layout && Layout.isPhone()
+              ? '<div class="qty-stepper">' +
+                  '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, -1)">−</button>' +
+                  '<span class="qty-value">' + item.count + '</span>' +
+                  '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, 1)">＋</button>' +
+                '</div>'
+              : '<span>數量:</span>' +
+                '<input type="number" value="' + item.count + '" min="1" style="width:45px; margin:0; padding:2px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateCount(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">';
+            row.innerHTML =
+              '<div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">' +
+                '<div class="left-list-gear-meta">' +
+                  '<span class="left-list-gear-name">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>' +
+                  '<span class="left-list-gear-weight">' + WeightChart.format(gear.weight, 2) + ' g</span>' +
+                '</div>' +
+                '<input type="text" class="note-input" value="' + esc(item.note || '') + '" placeholder="✍️ 獨立備註" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateNote(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">' +
+              '</div>' +
+              '<div class="flex-box qty-box">' +
+                qty +
+                '<button type="button" class="btn-sm btn-danger" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.removeFromList(this.dataset.main, this.dataset.sub, this.dataset.index)">移除</button>' +
+              '</div>';
+            subDiv.appendChild(row);
+          });
+          if (sub.items.length === 0) {
+            subDiv.insertAdjacentHTML('beforeend', '<p style="color:#6d4c41; font-size:12px; margin-left:10px;">尚無裝備，請從右側選擇加入</p>');
+          }
+        } else {
+          subDiv.insertAdjacentHTML('beforeend', '<p style="color:#797d7f; font-size:12px; margin-left:24px; font-style:italic;">已收合 ' + sub.items.length + ' 項裝備...</p>');
+        }
+        mainDiv.appendChild(subDiv);
+      });
+
+      container.appendChild(mainDiv);
+    });
+  }
+
+  function switchTrip() {
+    const select = document.getElementById('tripSelect');
+    if (!select || !PackingState.data.trips[select.value]) return;
+    const nextId = select.value;
+    PackingState.update(function (data) { data.currentTripId = nextId; });
+    ChecklistIO.exitToEditor();
+    renderAll();
+  }
+
+  function openNewTripModal() {
+    const input = document.getElementById('modalNewTripName');
+    if (input) input.value = '';
+    const select = document.getElementById('modalCopyStructureSelect');
+    if (select) {
+      const esc = PackingRules.escapeHtml;
+      select.innerHTML = '<option value="none">建立全新空白清單 (不複製任何資料)</option>' +
+        Object.keys(PackingState.data.trips).map(function (id) {
+          return '<option value="' + esc(id) + '">複製自「' + esc(PackingState.data.trips[id].title) + '」</option>';
+        }).join('');
+    }
+    document.getElementById('newTripModal').style.display = 'flex';
+  }
+
+  function closeNewTripModal() {
+    document.getElementById('newTripModal').style.display = 'none';
+  }
+
+  function submitNewTrip() {
+    const nameCheck = PackingRules.requireText(document.getElementById('modalNewTripName').value, '行程清單名稱');
+    if (!nameCheck.ok) return alert('請輸入行程清單名稱！');
+
+    const sourceId = document.getElementById('modalCopyStructureSelect').value;
+    const mode = document.getElementById('modalCopyModeSelect').value;
+    const newId = PackingState.newId('t_');
+    let copied = [];
+
+    if (sourceId !== 'none' && PackingState.data.trips[sourceId]) {
+      copied = PackingState.data.trips[sourceId].packingList.map(function (main) {
+        return {
+          id: PackingState.newId('m_'),
+          name: main.name,
+          isGroupGear: !!main.isGroupGear,
+          groupPeopleCount: main.groupPeopleCount || 1,
+          subCategories: main.subCategories.map(function (sub) {
+            return {
+              id: PackingState.newId('s_'),
+              name: sub.name,
+              items: mode === 'all' ? sub.items.map(function (item) { return { repoId: item.repoId, count: item.count, note: item.note || '' }; }) : []
+            };
+          })
+        };
+      });
+    }
+
+    PackingState.update(function (data) {
+      data.trips[newId] = { title: nameCheck.value, packingList: copied };
+      data.currentTripId = newId;
+    });
+    closeNewTripModal();
+    ChecklistIO.exitToEditor();
+    renderAll();
+  }
+
+  function deleteCurrentTrip() {
+    const gate = PackingRules.canDeleteTrip(PackingState.data);
+    if (!gate.ok) return alert(gate.message);
+    const title = currentTrip().title;
+    if (!confirm('確定要刪除「' + title + '」嗎？')) return;
+    PackingState.update(function (data) { delete data.trips[data.currentTripId]; });
+    renderAll();
+  }
+
+  function renameTripTitle() {
+    const current = currentTrip().title;
+    const entered = prompt('請輸入新的清單主題名稱：', current);
+    if (entered === null) return;
+    const nameCheck = PackingRules.requireText(entered, '行程清單名稱');
+    if (!nameCheck.ok) return alert('請輸入行程清單名稱！');
+    PackingState.update(function (data) { data.trips[data.currentTripId].title = nameCheck.value; });
+    renderAll();
+  }
+
+  function addMain() {
+    const input = document.getElementById('newMainCatName');
+    const nameCheck = PackingRules.requireText(input ? input.value : '', '大項名稱');
+    if (!nameCheck.ok) return alert(nameCheck.message);
+    PackingState.update(function (data) {
+      data.trips[data.currentTripId].packingList.push({
+        id: PackingState.newId('m_'),
+        name: nameCheck.value,
+        isGroupGear: false,
+        groupPeopleCount: 1,
+        subCategories: []
+      });
+    });
+    if (input) input.value = '';
+    renderAll();
+  }
+
+  function renameMain(mainId) {
+    const main = findMain(PackingState.data, mainId);
+    if (!main) return;
+    const entered = prompt('請輸入新大項名稱：', main.name);
+    if (entered === null) return;
+    const nameCheck = PackingRules.requireText(entered, '大項名稱');
+    if (!nameCheck.ok) return alert(nameCheck.message);
+    PackingState.update(function (data) {
+      const target = findMain(data, mainId);
+      if (target) target.name = nameCheck.value;
+    });
+    renderAll();
+  }
+
+  function deleteMain(mainId) {
+    if (!confirm('確定要刪除整個大項嗎？')) return;
+    PackingState.update(function (data) {
+      const trip = data.trips[data.currentTripId];
+      trip.packingList = trip.packingList.filter(function (main) { return main.id !== mainId; });
+    });
+    renderAll();
+  }
+
+  function addSub(mainId) {
+    const input = document.getElementById('newSubCatName_' + mainId);
+    const nameCheck = PackingRules.requireText(input ? input.value : '', '小項名稱');
+    if (!nameCheck.ok) return alert(nameCheck.message);
+    PackingState.update(function (data) {
+      const main = findMain(data, mainId);
+      if (main) main.subCategories.push({ id: PackingState.newId('s_'), name: nameCheck.value, items: [] });
+    });
+    renderAll();
+  }
+
+  function renameSub(mainId, subId) {
+    const sub = findSub(PackingState.data, mainId, subId);
+    if (!sub) return;
+    const entered = prompt('請輸入新小項名稱：', sub.name);
+    if (entered === null) return;
+    const nameCheck = PackingRules.requireText(entered, '小項名稱');
+    if (!nameCheck.ok) return alert(nameCheck.message);
+    PackingState.update(function (data) {
+      const target = findSub(data, mainId, subId);
+      if (target) target.name = nameCheck.value;
+    });
+    renderAll();
+  }
+
+  function deleteSub(mainId, subId) {
+    if (!confirm('確定要刪除此小項嗎？')) return;
+    PackingState.update(function (data) {
+      const main = findMain(data, mainId);
+      if (main) main.subCategories = main.subCategories.filter(function (sub) { return sub.id !== subId; });
+    });
+    renderAll();
+  }
+
+  function toggleSub(subId) {
+    PackingState.update(function (data) {
+      data.collapsedSubs[subId] = !data.collapsedSubs[subId];
+    });
+    renderAll();
+  }
+
+  function setAllCollapsed(shouldCollapse) {
+    PackingState.update(function (data) {
+      data.trips[data.currentTripId].packingList.forEach(function (main) {
+        main.subCategories.forEach(function (sub) {
+          data.collapsedSubs[sub.id] = shouldCollapse;
+        });
+      });
+    });
+    renderAll();
+  }
+
+  function applyAction(result) {
+    if (!result.ok) {
+      alert(result.message);
+      renderAll();
+      return;
+    }
+    PackingState.replace(result.state);
+    renderAll();
+  }
+
+  function toggleGroup(mainId, checked) {
+    applyAction(PackingActions.setGroupShare(PackingState.data, mainId, { enabled: !!checked }));
+  }
+
+  function setGroupPeople(mainId, raw) {
+    applyAction(PackingActions.setGroupShare(PackingState.data, mainId, { enabled: true, people: raw }));
+  }
+
+  function updateNote(mainId, subId, index, text) {
+    PackingState.update(function (data) {
+      const sub = findSub(data, mainId, subId);
+      const item = sub && sub.items[Number(index)];
+      if (item) item.note = String(text ?? '').trim();
+    });
+  }
+
+  function stepCount(mainId, subId, index, delta) {
+    const sub = findSub(PackingState.data, mainId, subId);
+    const item = sub && sub.items[Number(index)];
+    if (!item) return;
+    updateCount(mainId, subId, index, item.count + Number(delta));
+  }
+
+  function updateCount(mainId, subId, index, raw) {
+    const count = PackingRules.clampCount(raw);
+    PackingState.update(function (data) {
+      const sub = findSub(data, mainId, subId);
+      const item = sub && sub.items[Number(index)];
+      if (item) item.count = count;
+    });
+    renderAll();
+  }
+
+  function removeFromList(mainId, subId, index) {
+    PackingState.update(function (data) {
+      const sub = findSub(data, mainId, subId);
+      if (sub) sub.items.splice(Number(index), 1);
+    });
+    renderAll();
+  }
+
+  /** R7：同一小項的同一裝備只加數量。判斷在 PackingActions.addGearToList。 */
+  function addGear(mainId, subId, gearId) {
+    const result = PackingActions.addGearToList(PackingState.data, mainId, subId, gearId);
+    if (!result.ok) {
+      alert(result.message);
+      return result;
+    }
+    PackingState.replace(result.state);
+    renderAll();
+    return result;
+  }
+
+  return {
+    color: color,
+    tint: tint,
+    currentTrip: currentTrip,
+    currentList: currentList,
+    renderSelect: renderSelect,
+    renderHeader: renderHeader,
+    renderList: renderList,
+    switchTrip: switchTrip,
+    openNewTripModal: openNewTripModal,
+    closeNewTripModal: closeNewTripModal,
+    submitNewTrip: submitNewTrip,
+    deleteCurrentTrip: deleteCurrentTrip,
+    renameTripTitle: renameTripTitle,
+    addMain: addMain,
+    renameMain: renameMain,
+    deleteMain: deleteMain,
+    addSub: addSub,
+    renameSub: renameSub,
+    deleteSub: deleteSub,
+    toggleSub: toggleSub,
+    setAllCollapsed: setAllCollapsed,
+    toggleGroup: toggleGroup,
+    setGroupPeople: setGroupPeople,
+    updateNote: updateNote,
+    stepCount: stepCount,
+    updateCount: updateCount,
+    removeFromList: removeFromList,
+    addGear: addGear
+  };
+})();

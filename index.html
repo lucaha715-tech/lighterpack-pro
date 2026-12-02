@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LighterPack Pro - 輕量化打包管家</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+    <!-- 主程式：行程切換。匯出、匯入、清點按鈕 -->
+    <div class="top-management">
+        <div class="flex-box">
+            <label style="font-weight: bold;">🗺️ 選擇旅行行程：</label>
+            <select id="tripSelect" onchange="TripList.switchTrip()" style="margin:0;"></select>
+            <button type="button" class="btn-sm" onclick="TripList.openNewTripModal()">＋新增行程清單</button>
+            <button type="button" class="btn-sm btn-danger" onclick="TripList.deleteCurrentTrip()">🗑️ 刪除目前行程</button>
+        </div>
+        <div class="flex-box">
+            <button type="button" class="btn-sm btn-success" id="toggleChecklistBtn" onclick="ChecklistIO.toggle()">📋 開始清點打包</button>
+            <button type="button" class="btn-sm btn-secondary" onclick="ChecklistIO.exportData()">💾 輸出目前清單備份</button>
+            <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('importFile').click()">📂 匯入並合併清單</button>
+            <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="ChecklistIO.importData(event)">
+            <button type="button" id="moreBtn" class="btn-sm btn-secondary" data-surface="compact" onclick="Layout.toggleMore()">更多</button>
+        </div>
+    </div>
+
+    <!-- 副程式4：大項重量占比統計 -->
+    <div class="chart-container" data-surface="wide">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin:0;">📊 大項重量占比統計 (計算個人分攤總重: <span id="totalWeightLabel">0</span>g)</h3>
+            <span class="chart-hint" style="font-size: 12px; color: #5d4037;">💡 若有設團體均分裝備，此處將自動扣除他人分攤之重量</span>
+        </div>
+        <div id="weightBarChart" class="weight-bar"></div>
+    </div>
+
+    <!-- 主程式：旅行清單架構。列印按鈕在清點時打開 -->
+    <div class="panel" id="leftMainPanel">
+        <div class="trip-title-area" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h2 id="tripTitleLabel" style="margin:0;">我的當前打包清單</h2>
+                <button type="button" id="editTripTitleBtn" class="btn-sm btn-secondary" onclick="TripList.renameTripTitle()">✏️ 修改名稱</button>
+            </div>
+            <button type="button" id="printPdfBtn" class="btn-sm btn-secondary" onclick="window.print()">🖨️ 輸出 PDF 檢查表</button>
+        </div>
+        <div id="listEditControls" class="list-edit-controls">
+            <div>
+                <input type="text" id="newMainCatName" placeholder="輸入大項名稱 (如：睡眠系統)" style="margin:0; vertical-align: middle;">
+                <button type="button" onclick="TripList.addMain()" style="vertical-align: middle;">新增大項種類</button>
+            </div>
+            <div class="flex-box">
+                <button type="button" class="btn-sm btn-secondary" onclick="TripList.setAllCollapsed(false)">↕️ 一鍵展開所有</button>
+                <button type="button" class="btn-sm btn-secondary" onclick="TripList.setAllCollapsed(true)">↕️ 一鍵收折所有</button>
+            </div>
+        </div>
+        <div id="packingListContainer"></div>
+    </div>
+
+    <div id="rightMainPanel">
+        <!-- 裝備選取區：篩選與加入清單 -->
+        <div class="panel" id="panelGearPool">
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelGearPool')">
+                <h2>🔍 裝備選取區</h2>
+                <span id="poolToggleText" class="toggle-btn-text">▤ 收折面板</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px;">
+                <div style="margin-bottom: 12px;">
+                    <label>依性質篩選：</label>
+                    <select id="filterPropertySelect" onchange="GearPicker.renderPool()" style="margin:0;">
+                        <option value="all">顯示全部裝備</option>
+                    </select>
+                </div>
+                <div id="gearPoolContainer"></div>
+            </div>
+        </div>
+
+        <!-- 副程式1：裝備倉庫。性質目錄也畫在下方 -->
+        <div class="panel" id="panelAddGear">
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelAddGear')">
+                <h2>➕ 新增裝備至倉庫</h2>
+                <span id="addGearToggleText" class="toggle-btn-text">▤ 收折面板</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px; display: flex; flex-direction: column;">
+                <input type="text" id="gearName" placeholder="裝備名稱">
+                <input type="number" step="any" min="0" id="gearWeight" placeholder="重量 (g)">
+                <label style="font-size: 14px; margin-bottom: 5px;">選擇裝備性質：</label>
+                <div id="gearPropertyCheckboxes" style="margin-bottom: 10px;"></div>
+                <button type="button" onclick="GearWarehouse.createFromForm()">存入裝備庫</button>
+            </div>
+        </div>
+
+        <!-- 性質目錄（歸倉庫）。新增與刪除是獨立函式 -->
+        <div class="panel" id="panelManageProp">
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelManageProp')">
+                <h2>🏷️ 裝備性質管理</h2>
+                <span id="managePropToggleText" class="toggle-btn-text">▤ 收折面板</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px;">
+                <div class="flex-box">
+                    <input type="text" id="newPropertyName" placeholder="新性質 (如：UL / 冬季)">
+                    <button type="button" onclick="GearWarehouse.addPropertyFromForm()">新增性質</button>
+                </div>
+                <div id="propertyContainer" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="newTripModal" class="modal">
+        <div class="modal-content" style="width:360px;">
+            <h3 style="margin-bottom: 12px;">➕ 新增行程打包清單</h3>
+            <input type="text" id="modalNewTripName" placeholder="請輸入新行程清單主題名稱" style="width:100%; box-sizing:border-box;">
+            <label style="font-size: 13px; font-weight: bold; margin-top: 12px; display:block;">📋 選擇複製來源？</label>
+            <select id="modalCopyStructureSelect" style="width:100%; margin-top:5px; margin-bottom: 12px;"></select>
+            <label style="font-size: 13px; font-weight: bold; display:block;">⚙️ 選擇複製模式：</label>
+            <select id="modalCopyModeSelect" style="width:100%; margin-top:5px; margin-bottom: 15px;">
+                <option value="structure">📁 僅複製分類架構（裝備不帶入）</option>
+                <option value="all">📦 全部複製（包含內嵌裝備與備註）</option>
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn-secondary" onclick="TripList.closeNewTripModal()">❌ 否，取消關閉</button>
+                <button type="button" onclick="TripList.submitNewTrip()">✔️ 是，確認建立</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="moreSheet" data-surface="compact">
+        <div class="more-sheet-card">
+            <div class="more-sheet-head">
+                <h2 style="margin:0;">更多</h2>
+                <button type="button" class="btn-sm btn-secondary" onclick="Layout.closeMore()">關閉</button>
+            </div>
+            <p class="more-sheet-note">新增裝備與性質放在這裡，打包時不會擋在清單前面。</p>
+            <div id="moreSheetBody"></div>
+        </div>
+    </div>
+
+    <div id="addDrawer" data-surface="phone" aria-label="加入倉庫裝備">
+        <div class="drawer-handle"></div>
+        <div class="drawer-title">加入已有裝備</div>
+        <div id="phoneChips" class="phone-chips"></div>
+        <div id="phoneTargetBox" class="phone-target-box"></div>
+        <div id="phoneGearList" class="phone-gear-list"></div>
+    </div>
+    <div id="packToast" role="status"></div>
+
+    <nav id="phoneBar" data-surface="phone" aria-label="手機操作">
+        <button type="button" data-phone-tab="list" onclick="Layout.setTab('list')">清單</button>
+        <button type="button" data-phone-tab="add" onclick="Layout.setTab('add')">加入</button>
+        <button type="button" data-phone-tab="check" onclick="Layout.setTab('check')">清點</button>
+    </nav>
+
+    <div id="editPropModal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalGearName" style="margin-bottom:12px;">修改裝備性質</h3>
+            <input type="hidden" id="modalGearId">
+            <div id="modalCheckboxes" style="margin-bottom: 15px; display:flex; flex-direction:column; gap:8px;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn-secondary" onclick="GearPicker.closeModal()">取消</button>
+                <button type="button" onclick="GearPicker.saveProps()">儲存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 副程式5 必須先載入。副程式6 只掛介面，啟動時不連線。 -->
+    <script src="js/sub-rules.js"></script>
+    <script src="js/sub-actions.js"></script>
+    <script src="js/sub-properties.js"></script>
+    <script src="js/main-trip.js"></script>
+    <script src="js/sub-warehouse.js"></script>
+    <script src="js/sub-weight-chart.js"></script>
+    <script src="js/sub-picker.js"></script>
+    <script src="js/sub-io-checklist.js"></script>
+    <script src="js/sub-layout.js"></script>
+    <script src="js/sub-firebase.js"></script>
+    <script src="js/boot.js"></script>
+</body>
+</html>
