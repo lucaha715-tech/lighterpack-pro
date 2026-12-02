@@ -194,27 +194,35 @@ window.TripList = (function () {
             const gear = GearWarehouse.find(item.repoId);
             if (!gear) return;
             const row = document.createElement('div');
-            row.className = 'gear-item-row' + (window.Layout && Layout.isPhone() ? ' phone-list-row' : '');
-            const qty = window.Layout && Layout.isPhone()
-              ? '<div class="qty-stepper">' +
-                  '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, -1)">−</button>' +
-                  '<span class="qty-value">' + item.count + '</span>' +
-                  '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, 1)">＋</button>' +
-                '</div>'
-              : '<span>數量:</span>' +
-                '<input type="number" value="' + item.count + '" min="1" style="width:45px; margin:0; padding:2px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateCount(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">';
-            row.innerHTML =
-              '<div class="gear-item-main">' +
-                '<div class="left-list-gear-meta">' +
-                  '<span class="left-list-gear-name" data-repo-label="' + esc(gear.id) + '">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>' +
-                  '<span class="left-list-gear-weight" data-unit-weight="' + esc(gear.id) + '">' + WeightChart.format(gear.weight, 2) + ' g</span>' +
+            const phone = window.Layout && Layout.isPhone();
+            row.className = 'gear-item-row' + (phone ? ' phone-list-row' : '');
+            const nameHtml = '<span class="left-list-gear-name" data-repo-label="' + esc(gear.id) + '">' + GearWarehouse.icon(gear.name) + ' ' + esc(gear.name) + '</span>';
+            const weightHtml = '<span class="left-list-gear-weight" data-unit-weight="' + esc(gear.id) + '">' + WeightChart.format(gear.weight, 2) + ' g</span>';
+            const removeHtml = '<button type="button" class="btn-sm btn-danger" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.removeFromList(this.dataset.main, this.dataset.sub, this.dataset.index)">移除</button>';
+            if (phone) {
+              row.innerHTML =
+                '<div class="phone-item-name">' + nameHtml + '</div>' +
+                '<div class="phone-item-controls">' +
+                  weightHtml +
+                  '<div class="qty-stepper">' +
+                    '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, -1)">−</button>' +
+                    '<span class="qty-value">' + item.count + '</span>' +
+                    '<button type="button" class="qty-btn" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.stepCount(this.dataset.main, this.dataset.sub, this.dataset.index, 1)">＋</button>' +
+                  '</div>' +
+                  removeHtml +
+                '</div>';
+            } else {
+              row.innerHTML =
+                '<div class="gear-item-main">' +
+                  '<div class="left-list-gear-meta">' + nameHtml + weightHtml + '</div>' +
+                  '<input type="text" class="note-input" value="' + esc(item.note || '') + '" placeholder="✍️ 獨立備註" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateNote(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">' +
                 '</div>' +
-                '<input type="text" class="note-input" value="' + esc(item.note || '') + '" placeholder="✍️ 獨立備註" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateNote(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">' +
-              '</div>' +
-              '<div class="flex-box qty-box">' +
-                qty +
-                '<button type="button" class="btn-sm btn-danger" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onclick="TripList.removeFromList(this.dataset.main, this.dataset.sub, this.dataset.index)">移除</button>' +
-              '</div>';
+                '<div class="flex-box qty-box">' +
+                  '<span>數量:</span>' +
+                  '<input type="number" value="' + item.count + '" min="1" style="width:45px; margin:0; padding:2px;" data-main="' + esc(main.id) + '" data-sub="' + esc(sub.id) + '" data-index="' + itemIndex + '" onchange="TripList.updateCount(this.dataset.main, this.dataset.sub, this.dataset.index, this.value)">' +
+                  removeHtml +
+                '</div>';
+            }
             subDiv.appendChild(row);
           });
           if (sub.items.length === 0) {

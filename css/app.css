@@ -444,6 +444,10 @@ body.layout-phone .gear-text-node,
 body.layout-phone .step-gear-note {
     flex: 1 1 auto;
     min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
 }
 
 body.layout-phone .left-list-gear-meta {
@@ -464,33 +468,44 @@ body.layout-phone .qty-box {
 }
 
 body.layout-phone .phone-list-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    align-items: center;
-    column-gap: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
     padding: 4px 8px;
     margin-top: 4px;
 }
 
-body.layout-phone .phone-list-row .gear-item-main,
-body.layout-phone .phone-list-row .left-list-gear-meta,
-body.layout-phone .phone-list-row .qty-box {
-    display: contents;
+body.layout-phone .phone-item-name {
+    display: block;
+    width: 100%;
+    max-width: 100%;
 }
 
-body.layout-phone .phone-list-row .left-list-gear-name {
-    align-self: center;
-    line-height: 1.2;
+body.layout-phone .phone-item-name .left-list-gear-name {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
-body.layout-phone .phone-list-row .left-list-gear-weight,
-body.layout-phone .phone-list-row .qty-stepper,
-body.layout-phone .phone-list-row .qty-box .btn-danger {
-    justify-self: end;
+body.layout-phone .phone-item-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
 }
 
-body.layout-phone .phone-list-row .left-list-gear-weight {
+body.layout-phone .phone-item-controls .left-list-gear-weight {
     width: auto;
+    flex: 0 0 auto;
     text-align: right;
     white-space: nowrap;
     font-size: 13px;
@@ -618,8 +633,7 @@ body.layout-phone[data-phone-tab="add"] #addDrawer {
 .qty-stepper { display: flex; align-items: center; gap: 6px; }
 .qty-btn { min-width: 35px; min-height: 35px; font-size: 18px; padding: 0; line-height: 1; }
 .qty-value { min-width: 22px; text-align: center; font-weight: 700; font-size: 15px; }
-.phone-list-row { align-items: center; }
-.phone-list-row .left-list-gear-meta { min-width: 0; width: 100%; flex: 1 1 auto; }
+.phone-list-row { align-items: stretch; }
 .phone-list-row .note-input { display: none; }
 
 .phone-target-box { display: none; margin-bottom: 8px; }
